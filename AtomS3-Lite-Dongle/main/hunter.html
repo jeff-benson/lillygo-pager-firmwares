@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hunter">
+<meta name="theme-color" content="#0d1117">
+<title>AtomS3 Hunter</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--dim:#8b949e;--acc:#ff9f1c;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--ap:#58a6ff;--cl:#bc8cff;--ble:#39c5cf;--trk:#ff7b72}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8fa;--card:#fff;--line:#d0d7de;--fg:#1f2328;--dim:#59636e;--acc:#bc4c00;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--ap:#0969da;--cl:#8250df;--ble:#1b7c83;--trk:#cf222e}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+header b{color:var(--fg);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--ok)}
+main{padding:10px 16px}
+section{display:none}section.act{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--dim);font:inherit;font-size:13px;padding:10px 0 12px}
+nav button.act{color:var(--acc);font-weight:600}
+input,select,button{font:inherit;color:var(--fg)}
+input[type=search],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);flex:none}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.meta{font-size:12px;color:var(--dim);margin:2px 0 8px}
+.list{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.dev{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
+.dev:first-child{border-top:0}
+.dev:active{background:var(--line)}
+.badge{flex:none;font-size:11px;font-weight:700;border-radius:6px;padding:3px 0;width:38px;text-align:center;color:#111}
+.b-ap{background:var(--ap)}.b-cl{background:var(--cl)}.b-ble{background:var(--ble)}.b-trk{background:var(--trk)}
+.dm{flex:1;min-width:0}
+.dn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dr{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.dr b{font-size:17px}
+.dr small{display:block;font-size:11px;color:var(--dim)}
+.star{flex:none;background:none;border:0;font-size:20px;color:var(--dim);padding:0 2px;cursor:pointer}
+.star.on{color:var(--acc)}
+.stale{opacity:.5}
+.empty{padding:24px;text-align:center;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:14px 0 8px;font-weight:600}
+.big{font-size:72px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 2px}
+.big small{font-size:22px;color:var(--dim);font-weight:500}
+.prox{text-align:center;font-size:17px;font-weight:600;min-height:24px}
+.trend{text-align:center;font-size:14px;color:var(--dim);min-height:20px}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ap),var(--ok),var(--warn),var(--bad));transition:width .25s}
+canvas{width:100%;height:150px;display:block}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--dim)}
+.kv span{overflow-wrap:anywhere}
+.chs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.chs button{padding:10px 0;border-radius:9px;border:1px solid var(--line);background:var(--card);font-variant-numeric:tabular-nums}
+.chs button.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
+.chs button.cur{outline:2px solid var(--ok);outline-offset:1px}
+.alert{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 44px);z-index:9;background:var(--acc);color:#111;border-radius:12px;padding:12px 14px;font-weight:600;display:none;box-shadow:0 6px 20px #0006}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.wrap .btn{flex:1 1 auto}
+.muted{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><span id="hdr">connecting…</span></header>
+<div class="alert" id="alert"></div>
+<main>
+
+<section id="tab-devices" class="act">
+  <div class="row"><input type="search" id="q" placeholder="MAC, SSID, name, vendor… (commas = OR)" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <div class="row">
+    <select id="ftype" aria-label="Device type">
+      <option value="any">All types</option>
+      <option value="wifi">Wi-Fi (any)</option>
+      <option value="ap">Wi-Fi access points</option>
+      <option value="client">Wi-Fi clients</option>
+      <option value="ble">BLE (any)</option>
+      <option value="tracker">Trackers (any)</option>
+      <option value="findmy">Apple Find My / AirTag</option>
+      <option value="tile">Tile</option>
+      <option value="smarttag">Samsung SmartTag</option>
+      <option value="findhub">Google Find Hub tag</option>
+      <option value="chipolo">Chipolo</option>
+      <option value="apple">Apple devices</option>
+      <option value="microsoft">Microsoft</option>
+      <option value="google">Google / Fast Pair</option>
+      <option value="named">Has a name / SSID</option>
+    </select>
+    <select id="fmac" aria-label="Address type">
+      <option value="any">Any address</option>
+      <option value="fixed">Fixed address</option>
+      <option value="rand">Randomized address</option>
+    </select>
+  </div>
+  <div class="row">
+    <select id="frssi" aria-label="Minimum signal">
+      <option value="-128">Any signal</option>
+      <option value="-85">≥ -85 dBm</option>
+      <option value="-75">≥ -75 dBm</option>
+      <option value="-65">≥ -65 dBm</option>
+      <option value="-55">≥ -55 dBm</option>
+    </select>
+    <select id="fage" aria-label="Seen within">
+      <option value="10000">Last 10 s</option>
+      <option value="60000">Last minute</option>
+      <option value="300000">Last 5 min</option>
+      <option value="0">Any time</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="rssi">Strongest</option>
+      <option value="recent">Recent</option>
+      <option value="new">Newest</option>
+      <option value="name">Name</option>
+    </select>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <label class="chk"><input type="checkbox" id="fwatch"> Watchlist only</label>
+    <button class="btn sm" id="freset" style="flex:none">Reset filters</button>
+  </div>
+  <div class="meta" id="lmeta"></div>
+  <div class="list" id="list"><div class="empty">Waiting for data…</div></div>
+</section>
+
+<section id="tab-hunt">
+  <div id="hnone" class="empty">Pick a device from the list (or the watchlist) to hunt it.</div>
+  <div id="hbody" style="display:none">
+    <div class="card">
+      <div class="dn" id="hname" style="font-size:17px"></div>
+      <div class="ds" id="hsub"></div>
+      <div class="big" id="hrssi">--<small> dBm</small></div>
+      <div class="prox" id="hprox"></div>
+      <div class="trend" id="htrend"></div>
+      <div class="meter"><i id="hmeter"></i></div>
+      <canvas id="graph"></canvas>
+    </div>
+    <div class="wrap" style="margin-bottom:10px">
+      <button class="btn" id="hsound">🔈 Sound off</button>
+      <button class="btn" id="hfocus">Focus radio</button>
+      <button class="btn" id="hwatch">☆ Watch</button>
+      <button class="btn" id="hstop">Stop</button>
+    </div>
+    <div class="card kv" id="hkv"></div>
+    <p class="muted">Walk slowly and pause every few steps; the number is smoothed. Your body blocks the signal, so turn around to find the direction it gets stronger. The AtomS3's LED blinks faster as the signal grows, even with the phone locked.</p>
+  </div>
+</section>
+
+<section id="tab-radio">
+  <h2>Scanning</h2>
+  <div class="card">
+    <div class="row"><label class="chk" style="flex:1"><input type="checkbox" id="rwifi"> Wi-Fi (2.4 GHz)</label><label class="chk" style="flex:1"><input type="checkbox" id="rble"> Bluetooth LE</label></div>
+    <div class="muted">Wi-Fi and BLE share one radio. Turning one off gives the other all the air time.</div>
+  </div>
+  <h2>Wi-Fi channels</h2>
+  <div class="card">
+    <div class="chs" id="chs"></div>
+    <div class="meta" id="chmeta" style="margin-top:8px"></div>
+    <div class="wrap">
+      <button class="btn sm" data-preset="16382">All 1–13</button>
+      <button class="btn sm" data-preset="2114">1 · 6 · 11</button>
+      <button class="btn sm" data-preset="2">Lock 1</button>
+      <button class="btn sm" data-preset="64">Lock 6</button>
+      <button class="btn sm" data-preset="2048">Lock 11</button>
+    </div>
+    <div class="row" style="margin-top:10px"><span class="muted" style="flex:none">Time per channel</span>
+      <select id="rdwell"><option value="100">100 ms</option><option value="250">250 ms</option><option value="500">500 ms</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+  </div>
+  <h2>Device</h2>
+  <div class="card kv" id="rinfo"></div>
+  <div class="wrap">
+    <button class="btn" id="rclear">Clear device list</button>
+    <button class="btn" id="wclear">Clear watchlist</button>
+  </div>
+  <p class="muted">Tip: in Safari tap Share → Add to Home Screen to open this like an app. The AtomS3 never transmits on Wi-Fi or Bluetooth in this mode.</p>
+</section>
+
+</main>
+<nav><button data-tab="devices" class="act">Devices</button><button data-tab="hunt">Hunt</button><button data-tab="radio">Radio</button></nav>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const K_AP = 1, K_CL = 2, K_BLE = 3;
+const F_PROBE = 1, F_PRIV = 2, F_HIDDEN = 4, F_BRAND = 8, F_BCONN = 16;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("hunter." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("hunter." + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// ---------- device classification ----------
+const COMPANY = {0x004C:"Apple",0x0006:"Microsoft",0x0075:"Samsung",0x00E0:"Google",0x0087:"Garmin",0x0157:"Huami",
+  0x038F:"Xiaomi",0x02E5:"Espressif",0x0059:"Nordic",0x000F:"Broadcom",0x0171:"Amazon",0x01DA:"Logitech",
+  0x0499:"Ruuvi",0x012D:"Sony",0x009E:"Bose",0x0002:"Intel"};
+const APPLE = {0x02:"iBeacon",0x05:"AirDrop",0x07:"AirPods / Beats",0x09:"AirPlay target",0x0A:"AirPlay source",
+  0x0C:"Handoff",0x0D:"Hotspot",0x0E:"Hotspot",0x0F:"Nearby action",0x10:"iPhone / iPad / Mac",0x12:"Find My"};
+const SVC = {0xFEED:"Tile",0xFEEC:"Tile",0xFD5A:"Samsung SmartTag",0xFE33:"Chipolo",0xFE2C:"Google Fast Pair",
+  0xFEAA:"Eddystone",0xFD6F:"Exposure notification",0x180F:"Battery",0x180D:"Heart rate",0x1812:"Keyboard / mouse",
+  0xFE9F:"Google",0xFE03:"Amazon"};
+
+function hex2(n) { return n.toString(16).toUpperCase().padStart(2, "0"); }
+function fmtMac(m) { return m ? m.match(/../g).join(":") : ""; }
+
+function parse(r) {
+  const d = {mac:r[0], kind:r[1], rssi:r[2], max:r[3], avg:r[4], ch:r[5], age:r[6], pkts:r[7], flags:r[8], name:r[9],
+    bssid:r[10], company:r[11], msub:r[12], svc:r[13], sdb:r[14], firstAge:r[15]};
+  d.ble = d.kind === K_BLE;
+  d.key = (d.ble ? "B" : "W") + d.mac;
+  const b0 = parseInt(d.mac.slice(0, 2), 16);
+  if (d.ble) {
+    if (!(d.flags & F_BRAND)) { d.addr = "public"; d.rand = false; }
+    else if ((b0 & 0xC0) === 0xC0) { d.addr = "random static"; d.rand = false; }
+    else if ((b0 & 0xC0) === 0x40) { d.addr = "private (rotates)"; d.rand = true; }
+    else { d.addr = "non-resolvable (rotates)"; d.rand = true; }
+  } else {
+    d.rand = !!(b0 & 0x02);
+    d.addr = d.rand ? "randomized" : "fixed (OUI)";
+  }
+  d.vendor = d.ble ? (COMPANY[d.company] || (d.company ? "0x" + d.company.toString(16).padStart(4, "0") : "")) : "";
+  d.tag = "";
+  d.trk = "";
+  if (d.ble) {
+    if (d.company === 0x004C && APPLE[d.msub]) d.tag = APPLE[d.msub];
+    if (d.svc && SVC[d.svc]) d.tag = d.tag || SVC[d.svc];
+    if (d.company === 0x004C && d.msub === 0x12) d.trk = "findmy";
+    else if (d.svc === 0xFEED || d.svc === 0xFEEC) d.trk = "tile";
+    else if (d.svc === 0xFD5A) d.trk = "smarttag";
+    else if (d.svc === 0xFE33) d.trk = "chipolo";
+    else if (d.svc === 0xFEAA && (d.sdb === 0x40 || d.sdb === 0x41)) { d.trk = "findhub"; d.tag = "Google Find Hub tag"; }
+    if (d.svc === 0xFD5A || d.company === 0x0075) d.vendor = d.vendor || "Samsung";
+  }
+  if (d.kind === K_AP) d.title = d.name || (d.flags & F_HIDDEN ? "(hidden network)" : "(no SSID)");
+  else if (d.kind === K_CL) d.title = d.name ? "probing “" + d.name + "”" : "Wi-Fi client";
+  else d.title = d.name || d.tag || d.vendor || "BLE device";
+  return d;
+}
+
+function badge(d) {
+  if (d.trk) return '<span class="badge b-trk">TAG</span>';
+  if (d.kind === K_AP) return '<span class="badge b-ap">AP</span>';
+  if (d.kind === K_CL) return '<span class="badge b-cl">STA</span>';
+  return '<span class="badge b-ble">BLE</span>';
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function ago(ms) { if (ms < 1500) return "now"; if (ms < 60000) return Math.round(ms / 1000) + "s"; if (ms < 3600000) return Math.round(ms / 60000) + "m"; return Math.round(ms / 3600000) + "h"; }
+
+// ---------- state ----------
+let devs = [];               // last device list
+let st = null;               // last device status
+let online = false;
+let watch = store.get("watch", {});          // key -> {mac, ble, title}
+let target = store.get("target", null);      // {mac, ble, title}
+let tab = "devices";
+const F_DEFAULT = {q:"", type:"any", mac:"any", rssi:"-128", age:"60000", sort:"rssi", watch:false};
+let F = Object.assign({}, F_DEFAULT, store.get("filters", {}));
+
+// ---------- networking ----------
+async function api(path, method) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 3000);
+  try {
+    const r = await fetch(path, {method: method || "GET", signal: ctl.signal, cache: "no-store"});
+    if (!r.ok) throw new Error(await r.text());
+    const j = await r.json();
+    setOnline(true);
+    return j;
+  } catch (e) {
+    setOnline(false);
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
+let lastCounts = null, rate = 0;
+function setStatus(s) {
+  if (!s) return;
+  const now = performance.now();
+  if (lastCounts && now > lastCounts.t) rate = Math.max(0, ((s.nw + s.nb) - lastCounts.n) / ((now - lastCounts.t) / 1000));
+  lastCounts = {t: now, n: s.nw + s.nb};
+  const prevN = st ? st.n : 0;
+  st = Object.assign({}, st || {}, s);
+  if (s.n < 0) st.n = prevN;
+  renderHeader();
+  if (tab === "radio") renderRadio();
+}
+function setOnline(v) { online = v; $("dot").classList.toggle("on", v); if (!v) $("hdr").textContent = "not connected: is the AtomS3 plugged in and in Hunter mode?"; }
+
+function chanCount(mask) { let n = 0; for (let c = 1; c <= 13; c++) if (mask & (1 << c)) n++; return n; }
+function chanList(mask) { const a = []; for (let c = 1; c <= 13; c++) if (mask & (1 << c)) a.push(c); return a; }
+function renderHeader() {
+  if (!st || !online) return;
+  const n = chanCount(st.mask);
+  const wifi = !st.wifi ? "Wi-Fi off" : n === 1 ? "locked ch <b>" + chanList(st.mask)[0] + "</b>" : "ch <b>" + st.ch + "</b> · hop " + n;
+  $("hdr").innerHTML = wifi + (st.ble ? "" : " · BLE off") + " · <b>" + st.n + "</b> devices · " + Math.round(rate) + " pkt/s";
+}
+
+// ---------- device list ----------
+function termMatch(d, t) {
+  const hexish = /^[0-9a-f:.\-]+$/i.test(t);
+  if (hexish) {
+    const h = t.replace(/[:.\-]/g, "").toUpperCase();
+    if (h && (d.mac.includes(h) || (d.bssid && d.bssid.includes(h)))) return true;
+  }
+  const s = t.toLowerCase();
+  return [d.name, d.tag, d.vendor, d.title].some(x => x && x.toLowerCase().includes(s));
+}
+
+function typeMatch(d, t) {
+  switch (t) {
+    case "any": return true;
+    case "wifi": return !d.ble;
+    case "ap": return d.kind === K_AP;
+    case "client": return d.kind === K_CL;
+    case "ble": return d.ble;
+    case "tracker": return !!d.trk;
+    case "findmy": case "tile": case "smarttag": case "findhub": case "chipolo": return d.trk === t;
+    case "apple": return d.company === 0x004C;
+    case "microsoft": return d.company === 0x0006;
+    case "google": return d.company === 0x00E0 || d.svc === 0xFE2C || d.svc === 0xFE9F || d.trk === "findhub";
+    case "named": return !!d.name;
+  }
+  return true;
+}
+
+function filtered() {
+  const terms = F.q.split(",").map(s => s.trim()).filter(Boolean);
+  const minR = +F.rssi;
+  const out = devs.filter(d =>
+    (!terms.length || terms.some(t => termMatch(d, t))) &&
+    typeMatch(d, F.type) &&
+    (F.mac === "any" || (F.mac === "rand") === d.rand) &&
+    d.rssi >= minR &&
+    (!F.watch || watch[d.key]));
+  const by = {
+    rssi: (a, b) => (a.age > 10000) - (b.age > 10000) || b.avg - a.avg,
+    recent: (a, b) => a.age - b.age,
+    new: (a, b) => a.firstAge - b.firstAge,
+    name: (a, b) => a.title.localeCompare(b.title)
+  }[F.sort];
+  return out.sort(by);
+}
+
+const MAX_ROWS = 150;
+function renderList() {
+  const rows = filtered();
+  $("lmeta").textContent = rows.length + " of " + devs.length + " shown" + (rows.length > MAX_ROWS ? " (top " + MAX_ROWS + ")" : "");
+  if (!rows.length) {
+    $("list").innerHTML = '<div class="empty">' + (devs.length ? "Nothing matches these filters." : "No devices yet.") + "</div>";
+    return;
+  }
+  $("list").innerHTML = rows.slice(0, MAX_ROWS).map(d => {
+    const sub = [fmtMac(d.mac), d.ble ? "" : "ch " + d.ch, d.tag && d.tag !== d.title ? d.tag : "",
+      d.vendor && d.vendor !== d.title ? d.vendor : "", d.rand ? "random" : "",
+      d.kind === K_AP ? (d.flags & F_PRIV ? "🔒" : "open") : ""].filter(Boolean).join(" · ");
+    return '<div class="dev' + (d.age > 15000 ? " stale" : "") + '" data-key="' + d.key + '">' + badge(d) +
+      '<div class="dm"><div class="dn">' + esc(d.title) + '</div><div class="ds">' + esc(sub) + "</div></div>" +
+      '<div class="dr"><b>' + d.rssi + "</b><small>" + ago(d.age) + "</small></div>" +
+      '<button class="star' + (watch[d.key] ? " on" : "") + '" data-star="' + d.key + '" aria-label="Watch">' + (watch[d.key] ? "★" : "☆") + "</button></div>";
+  }).join("");
+}
+
+$("list").addEventListener("click", e => {
+  const star = e.target.closest("[data-star]");
+  if (star) { toggleWatch(devs.find(d => d.key === star.dataset.star)); renderList(); return; }
+  const row = e.target.closest(".dev");
+  if (!row) return;
+  const d = devs.find(x => x.key === row.dataset.key);
+  if (d) startHunt(d);
+});
+
+function toggleWatch(d) {
+  if (!d) return;
+  if (watch[d.key]) delete watch[d.key];
+  else watch[d.key] = {mac: d.mac, ble: d.ble, title: d.title};
+  store.set("watch", watch);
+}
+
+// filters
+const FMAP = {q:"q", ftype:"type", fmac:"mac", frssi:"rssi", fage:"age", sort:"sort"};
+function syncFilterUI() { for (const id in FMAP) $(id).value = F[FMAP[id]]; $("fwatch").checked = F.watch; }
+for (const id in FMAP) $(id).addEventListener("input", () => { F[FMAP[id]] = $(id).value; store.set("filters", F); renderList(); if (id === "fage") pollDevices(); });
+$("fwatch").addEventListener("change", () => { F.watch = $("fwatch").checked; store.set("filters", F); renderList(); });
+$("freset").addEventListener("click", () => { F = Object.assign({}, F_DEFAULT); store.set("filters", F); syncFilterUI(); renderList(); pollDevices(); });
+syncFilterUI();
+
+// watchlist alerts: a watched device that shows up after being silent for 60 s
+const alerted = {};
+function checkWatch() {
+  for (const d of devs) {
+    if (!watch[d.key] || d.age > 10000) continue;
+    const last = alerted[d.key];
+    if (last && performance.now() - last.seen < 60000) { last.seen = performance.now(); continue; }
+    alerted[d.key] = {seen: performance.now()};
+    showAlert("★ Watched device nearby: " + d.title + " (" + d.rssi + " dBm)", d);
+  }
+  for (const k in alerted) if (devs.every(d => d.key !== k || d.age > 10000)) {
+    if (performance.now() - alerted[k].seen > 60000) delete alerted[k];
+  }
+}
+let alertTimer = 0, alertDev = null;
+function showAlert(text, d) {
+  const a = $("alert");
+  a.textContent = text + " (tap to hunt)";
+  a.style.display = "block";
+  alertDev = d;
+  beep(1200, 0.12); setTimeout(() => beep(1600, 0.12), 160);
+  if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => a.style.display = "none", 6000);
+}
+$("alert").addEventListener("click", () => { $("alert").style.display = "none"; if (alertDev) startHunt(alertDev); });
+
+let devBusy = false;
+async function pollDevices() {
+  if (devBusy) return;
+  devBusy = true;
+  try {
+    const j = await api("/api/devices?age=" + F.age);
+    setStatus(j.st);
+    devs = j.d.map(parse);
+    if (tab === "devices") renderList();
+    checkWatch();
+  } catch (e) {} finally { devBusy = false; }
+}
+
+// ---------- hunt ----------
+let samples = [];      // {t, r, s} t = performance.now() time, r = raw, s = smoothed
+let seq = 0, hdev = null, ema = null, preFocus = store.get("preFocus", null);
+let sound = false, actx = null;
+
+function startHunt(d) {
+  if (!target || target.mac !== d.mac || target.ble !== d.ble) { samples = []; seq = 0; ema = null; hdev = null; }
+  target = {mac: d.mac, ble: d.ble, title: d.title};
+  store.set("target", target);
+  showTab("hunt");
+  pollTarget();
+}
+
+$("hstop").addEventListener("click", async () => {
+  target = null; store.set("target", null); samples = []; hdev = null;
+  renderHunt();
+  try { await api("/api/target/clear", "POST"); } catch (e) {}
+});
+$("hwatch").addEventListener("click", () => { if (target) { toggleWatch(hdev || {key: (target.ble ? "B" : "W") + target.mac, mac: target.mac, ble: target.ble, title: target.title}); renderHunt(); } });
+
+let tgtBusy = false;
+async function pollTarget() {
+  if (!target || tgtBusy) return;
+  tgtBusy = true;
+  const want = target;
+  try {
+    const j = await api("/api/target?mac=" + want.mac + "&b=" + (want.ble ? 1 : 0) + "&since=" + seq);
+    if (target !== want) return;
+    setStatus(j.st);
+    if (j.seq < seq) { samples = []; ema = null; }   // the AtomS3 restarted or someone else switched the target
+    const now = performance.now();
+    for (const s of j.s) {
+      const r = s[1];
+      ema = ema == null ? r : ema + 0.25 * (r - ema);
+      samples.push({t: now - s[0], r, s: ema});
+    }
+    seq = j.seq;
+    const cut = now - 120000;
+    while (samples.length && samples[0].t < cut) samples.shift();
+    if (j.d) { hdev = parse(j.d); target.title = hdev.title; }
+    if (tab === "hunt") renderHunt();
+  } catch (e) {} finally { tgtBusy = false; }
+}
+
+function proximity(r) {
+  if (r >= -50) return ["Very close", "var(--bad)"];
+  if (r >= -62) return ["Close", "var(--warn)"];
+  if (r >= -75) return ["Nearby", "var(--ok)"];
+  if (r >= -87) return ["Far", "var(--ap)"];
+  return ["Very far / edge of range", "var(--dim)"];
+}
+
+function lastHeardMs() { return samples.length ? performance.now() - samples[samples.length - 1].t : Infinity; }
+
+function renderHunt() {
+  $("hnone").style.display = target ? "none" : "block";
+  $("hbody").style.display = target ? "block" : "none";
+  if (!target) return;
+  const d = hdev;
+  $("hname").textContent = target.title || fmtMac(target.mac);
+  $("hsub").textContent = [fmtMac(target.mac), target.ble ? "BLE" : d && d.kind === K_AP ? "Wi-Fi AP" : "Wi-Fi", d && !d.ble ? "ch " + d.ch : ""].filter(Boolean).join(" · ");
+  const heard = lastHeardMs();
+  const last = samples[samples.length - 1];
+  if (last && heard < 8000) {
+    const s = Math.round(last.s);
+    $("hrssi").innerHTML = s + "<small> dBm</small>";
+    const [p, col] = proximity(s);
+    $("hprox").textContent = p;
+    $("hprox").style.color = col;
+    $("hmeter").style.width = Math.max(2, Math.min(100, (s + 100) / 70 * 100)) + "%";
+    const old = samples.find(x => x.t >= last.t - 4000);
+    const diff = old ? last.s - old.s : 0;
+    $("htrend").textContent = diff > 2 ? "▲ getting stronger (+" + diff.toFixed(0) + " dB)" : diff < -2 ? "▼ getting weaker (" + diff.toFixed(0) + " dB)" : "◆ steady";
+  } else {
+    $("hrssi").innerHTML = "--<small> dBm</small>";
+    $("hprox").textContent = samples.length ? "Not heard for " + ago(heard) : "Listening…";
+    $("hprox").style.color = "var(--dim)";
+    $("hmeter").style.width = "0";
+    $("htrend").textContent = d && !d.ble && st && chanCount(st.mask) > 1 ? "Tip: Focus radio locks onto ch " + d.ch : "";
+  }
+  const key = (target.ble ? "B" : "W") + target.mac;
+  $("hwatch").textContent = watch[key] ? "★ Watching" : "☆ Watch";
+  $("hsound").textContent = sound ? "🔊 Sound on" : "🔈 Sound off";
+  $("hfocus").textContent = preFocus ? "Restore radio" : target.ble ? "Focus radio (BLE only)" : "Focus radio (lock ch" + (d ? " " + d.ch : "") + ")";
+  $("hfocus").disabled = !preFocus && !target.ble && !(d && d.ch);
+  const kv = d ? [
+    ["Last raw", last ? last.r + " dBm" : "—"], ["Strongest", d.max + " dBm"], ["Packets", d.pkts],
+    ["First seen", ago(d.firstAge) + " ago"], ["Address", d.addr],
+    d.vendor ? ["Vendor", d.vendor] : null, d.tag ? ["Type", d.tag] : null,
+    d.bssid ? ["Connected to", fmtMac(d.bssid)] : null,
+    d.kind === K_AP ? ["Security", d.flags & F_PRIV ? "encrypted" : "open"] : null,
+    d.ble ? ["Connectable", d.flags & F_BCONN ? "yes" : "no"] : null
+  ].filter(Boolean) : [["Status", "not heard yet"]];
+  if (d && d.rand && d.ble) kv.push(["Note", "This address rotates (about every 15 min). If it goes quiet, look for a new entry of the same type."]);
+  $("hkv").innerHTML = kv.map(([k, v]) => "<span>" + esc(k) + "</span><span>" + esc(v) + "</span>").join("");
+  drawGraph();
+}
+
+function drawGraph() {
+  const c = $("graph"), dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement);
+  const lo = -100, hi = -25, span = 60000, now = performance.now();
+  const y = r => h - (Math.max(lo, Math.min(hi, r)) - lo) / (hi - lo) * h;
+  const x = t => w - (now - t) / span * w;
+  g.strokeStyle = css.getPropertyValue("--line"); g.fillStyle = css.getPropertyValue("--dim");
+  g.font = "10px -apple-system,system-ui,sans-serif"; g.lineWidth = 1;
+  for (let r = -90; r <= -30; r += 20) { g.beginPath(); g.moveTo(0, y(r)); g.lineTo(w, y(r)); g.stroke(); g.fillText(r, 2, y(r) - 2); }
+  const pts = samples.filter(s => now - s.t <= span);
+  g.fillStyle = css.getPropertyValue("--dim");
+  for (const s of pts) g.fillRect(x(s.t) - 1, y(s.r) - 1, 2, 2);
+  g.strokeStyle = css.getPropertyValue("--acc"); g.lineWidth = 2.5; g.beginPath();
+  pts.forEach((s, i) => { const px = x(s.t), py = y(s.s); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+  g.stroke();
+}
+
+$("hfocus").addEventListener("click", async () => {
+  if (!st) return;
+  try {
+    if (preFocus) {
+      await api("/api/radio?mask=" + preFocus.mask + "&wifi=" + preFocus.wifi + "&ble=" + preFocus.ble, "POST");
+      preFocus = null;
+    } else {
+      const saved = {mask: st.mask, wifi: st.wifi, ble: st.ble};
+      if (target.ble) await api("/api/radio?wifi=0&ble=1", "POST");
+      else if (hdev && hdev.ch) await api("/api/radio?mask=" + (1 << hdev.ch) + "&wifi=1&ble=0", "POST");
+      else return;
+      preFocus = saved;
+    }
+    store.set("preFocus", preFocus);
+    renderHunt();
+  } catch (e) {}
+});
+
+// sound: Geiger-style clicks, faster with a stronger signal
+function beep(freq, dur) {
+  if (!actx) return;
+  const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime;
+  o.frequency.value = freq; o.type = "square";
+  gn.gain.setValueAtTime(0.15, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + dur);
+}
+$("hsound").addEventListener("click", () => {
+  sound = !sound;
+  if (sound && !actx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (actx && actx.state === "suspended") actx.resume();
+  renderHunt();
+});
+(function tick() {
+  let wait = 400;
+  const last = samples[samples.length - 1];
+  if (sound && target && tab === "hunt" && last && lastHeardMs() < 5000) {
+    const r = Math.max(-95, Math.min(-35, last.s));
+    wait = 1200 - (r + 95) / 60 * 1140;
+    beep(900 + (r + 95) * 15, 0.03);
+  }
+  setTimeout(tick, wait);
+})();
+
+// ---------- radio ----------
+let radioHold = 0;   // don't overwrite the controls right after a change
+function renderRadio() {
+  if (!st) return;
+  const info = [["Address", "http://192.168.7.1"], ["Uptime", ago(st.up)], ["Devices in memory", st.n + " (max 400)"],
+    ["Wi-Fi frames", st.nw], ["BLE adverts", st.nb], ["Dropped (busy)", st.drop], ["Free memory", Math.round(st.heap / 1024) + " KB"]];
+  $("rinfo").innerHTML = info.map(([k, v]) => "<span>" + k + "</span><span>" + esc(v) + "</span>").join("");
+  if (performance.now() < radioHold) return;
+  $("rwifi").checked = !!st.wifi;
+  $("rble").checked = !!st.ble;
+  $("rdwell").value = String(st.dwell);
+  const list = chanList(st.mask);
+  $("chs").innerHTML = Array.from({length: 13}, (_, i) => i + 1).map(c =>
+    '<button data-ch="' + c + '" class="' + (st.mask & (1 << c) ? "on" : "") + (st.wifi && c === st.ch ? " cur" : "") + '">' + c + "</button>").join("");
+  $("chmeta").textContent = list.length === 1 ? "Locked to channel " + list[0] + "." : "Hopping over " + list.length + " channels: " + list.join(", ") + ". Tap to toggle; leave one to lock.";
+}
+async function setRadio(q) {
+  radioHold = performance.now() + 1200;
+  try { await api("/api/radio?" + q, "POST"); preFocus = null; store.set("preFocus", null); } catch (e) {}
+  radioHold = 0;
+  pollDevices();
+}
+$("chs").addEventListener("click", e => {
+  const b = e.target.closest("[data-ch]");
+  if (!b || !st) return;
+  const m = st.mask ^ (1 << +b.dataset.ch);
+  if (!(m & 0x3FFE)) return;      // keep at least one channel
+  st.mask = m;
+  renderRadio();
+  setRadio("mask=" + m);
+});
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => { if (st) { st.mask = +b.dataset.preset; renderRadio(); } setRadio("mask=" + b.dataset.preset); }));
+$("rwifi").addEventListener("change", () => setRadio("wifi=" + ($("rwifi").checked ? 1 : 0)));
+$("rble").addEventListener("change", () => setRadio("ble=" + ($("rble").checked ? 1 : 0)));
+$("rdwell").addEventListener("change", () => setRadio("dwell=" + $("rdwell").value));
+$("rclear").addEventListener("click", async () => { if (confirm("Forget all devices seen so far?")) { try { await api("/api/clear", "POST"); } catch (e) {} pollDevices(); } });
+$("wclear").addEventListener("click", () => { if (confirm("Empty the watchlist?")) { watch = {}; store.set("watch", watch); renderList(); } });
+
+// ---------- tabs & loops ----------
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.tab === t));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("act", s.id === "tab-" + t));
+  if (t === "devices") renderList();
+  if (t === "hunt") renderHunt();
+  if (t === "radio") renderRadio();
+  store.set("tab", t);
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+showTab(store.get("tab", "devices"));
+
+(function loopDevices() {
+  if (!document.hidden) pollDevices();
+  setTimeout(loopDevices, tab === "devices" ? 1500 : 4000);
+})();
+(function loopTarget() {
+  if (!document.hidden && target && tab === "hunt") pollTarget();
+  setTimeout(loopTarget, 300);
+})();
+setInterval(() => { if (tab === "hunt" && target) renderHunt(); }, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# PlatformIO / ESP-IDF build output (per firmware folder)
+.pio/
+build/
+managed_components/
+sdkconfig.*
+!sdkconfig.defaults
+dist/
+.vscode/
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+# --- Target / flash (T-LoRa Pager: ESP32-S3, 16 MB QSPI flash) ---
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_APP_PROJECT_VER="1.0.0"
+# Don't depend on PSRAM so the image runs unmodified from any SD-card loader.
+# CONFIG_SPIRAM is not set
+
+# --- TinyUSB: every class used by any personality is compiled in; the descriptor
+#     chosen at runtime decides which one the computer sees. ---
+CONFIG_TINYUSB_HID_COUNT=1
+CONFIG_TINYUSB_NET_MODE_NCM=y
+CONFIG_TINYUSB_BTH_ENABLED=y
+CONFIG_TINYUSB_BTH_ISO_ALT_COUNT=1
+# Kismet Sniffer mode: CDC-ACM serial stream (+ the bridge-app drive, see msc_drive.c)
+CONFIG_TINYUSB_CDC_ENABLED=y
+CONFIG_TINYUSB_CDC_COUNT=1
+CONFIG_TINYUSB_CDC_RX_BUFSIZE=8192
+CONFIG_TINYUSB_CDC_TX_BUFSIZE=8192
+CONFIG_TINYUSB_CDC_EP_BUFSIZE=8192
+# CONFIG_TINYUSB_MSC_ENABLED is not set
+
+# --- Bluetooth: controller only, HCI over VHCI (the computer runs the host stack) ---
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=y
+CONFIG_BT_CTRL_HCI_MODE_VHCI=y
+
+# --- Wi-Fi bridge throughput ---
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=64
+CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=y
+CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=y
+
+# --- Robustness ---
+# The UI, Wi-Fi connect and menus all run on the main task; 3.5 KB wasn't enough.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# Crashes are saved to the "coredump" partition (present in Launcher's layout and in
+# partitions.csv) and reported on the next boot; read it with esp-coredump.
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+
+# --- Wi-Fi Router mode: IPv4 forwarding + NAT between USB (10.0.0.0/24) and Wi-Fi ---
+CONFIG_LWIP_IP_FORWARD=y
+CONFIG_LWIP_IPV4_NAPT=y
+# DNS server bursts (a phone asks for many names at once)
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=16
