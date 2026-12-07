@@ -11,3 +11,6 @@ dist/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Excluded firmware
+/AtomS3-Lite-Dongle/
